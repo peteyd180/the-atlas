@@ -1,4 +1,4 @@
-// The Atlas — laboratory 006 — Continuous Flight
+// The Atlas — laboratory 007 — Slower Flight
 (async()=>{
 if(location.pathname.replace(/\/$/,'')!='/atlas-lab'||document.querySelector('#atlas-world,input[type=password]'))return;
 const root=document.createElement('div');root.id='atlas-world';
@@ -35,7 +35,7 @@ const camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.1,600);camer
 const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;root.append(renderer.domElement);
 const canvas=renderer.domElement, loader=new THREE.TextureLoader(), objects=[], clusters=new Map();
 let loaded=0,failed=0;
-const update=()=>status.textContent='006 · '+posts.length+' journal entries · '+loaded+' / '+entries.length+' photographs loaded'+(failed?' · '+failed+' failed':'');
+const update=()=>status.textContent='007 · '+posts.length+' journal entries · '+loaded+' / '+entries.length+' photographs loaded'+(failed?' · '+failed+' failed':'');
 function hash(s){let h=2166136261;for(const c of String(s)){h=Math.imul(h^c.charCodeAt(0),16777619)}return h>>>0}
 for(const e of entries){
 if(!clusters.has(e.postId))clusters.set(e.postId,[]);
@@ -60,7 +60,7 @@ let resumeAt=Infinity, driftVelocity=0;
 const stop=()=>{resumeAt=Infinity;driftVelocity=0;auto=false};
 const resume=()=>{if(detail.style.display!=='flex'&&!drag&&!keys.size){resumeAt=performance.now()+250;}};
 let slideX=0,slideY=0;
-const flightSpeed=.012;
+const flightSpeed=.0096;
 const farEdge=Math.min(...objects.map(o=>o.position.z))-12;
 const centerZ=(farEdge+18)/2;
 canvas.addEventListener('pointerdown',e=>{stop();drag=true;distance=0;downTime=performance.now();lastX=e.clientX;lastY=e.clientY;canvas.setPointerCapture(e.pointerId)});
