@@ -1,4 +1,4 @@
-// The Atlas — laboratory 016 — Airborne Titles
+// The Atlas — laboratory 017 — Unlabelled Wander
 (async()=>{
 if(location.pathname.replace(/\/$/,'')!='/atlas-lab'||document.querySelector('#atlas-world,input[type=password]'))return;
 const root=document.createElement('div');root.id='atlas-world';
@@ -62,7 +62,7 @@ h.on(Hls.Events.MANIFEST_PARSED,()=>{if(low)h.autoLevelCapping=0;else if(v.contr
 h.attachMedia(v);h.loadSource(url);
 }catch(e){onError(e.message)}
 }
-const update=()=>status.textContent='016 · '+posts.length+' journal entries · '+loaded+' / '+entries.length+' media loaded'+(failed?' · '+failed+' failed':'')+(videoError?' · '+videoError:'');
+const update=()=>status.textContent='017 · '+posts.length+' journal entries · '+loaded+' / '+entries.length+' media loaded'+(failed?' · '+failed+' failed':'')+(videoError?' · '+videoError:'');
 function hash(s){let h=2166136261;for(const c of String(s)){h=Math.imul(h^c.charCodeAt(0),16777619)}return h>>>0}
 for(const e of entries){
 if(!clusters.has(e.postId))clusters.set(e.postId,[]);
@@ -103,7 +103,7 @@ const members=objects.filter(m=>m.userData.postId===group[0].postId);
 const label=makeTitle(group[0].title);
 const top=Math.max(...members.map(m=>m.position.y+m.geometry.parameters.height/2));
 label.position.set(centerX,top+1.5+label.geometry.parameters.height/2,centerZ-(group.length-1)*2.75);
-scene.add(label);titles.push({mesh:label,original:label.position.clone(),members});
+label.geometry.dispose();label.material.map.dispose();label.material.dispose();
 ci++;
 }
 update();
