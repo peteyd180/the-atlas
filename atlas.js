@@ -1,4 +1,4 @@
-// The Atlas — laboratory 023 — Touch Flight
+// The Atlas — laboratory 024 — Editorial Sequence
 (async()=>{
 if(location.pathname.replace(/\/$/,'')!='/atlas-lab'||document.querySelector('#atlas-world,input[type=password]'))return;
 const root=document.createElement('div');root.id='atlas-world';
@@ -17,7 +17,10 @@ const posts=Array.isArray(data.items)?data.items:[];
 const entries=[];const seen=new Set();
 for(const post of posts){
 const template=document.createElement('template');template.innerHTML=post.body||'';
-for(const img of template.content.querySelectorAll('img[data-image],img[data-src],img[src]')){
+for(const el of template.content.querySelectorAll('img[data-image],img[data-src],img[src],.sqs-native-video[data-config-video]')){
+if(el.matches('img')){
+const img=el;
+if(img.closest('.sqs-native-video'))continue;
 if(img.closest('noscript'))continue;
 const raw=img.getAttribute('data-image')||img.getAttribute('data-src')||img.getAttribute('src');
 if(!raw)continue;
@@ -27,8 +30,7 @@ url.searchParams.delete('format');
 const key=post.id+'|'+url.href;if(seen.has(key))continue;seen.add(key);
 const [w,h]=(img.getAttribute('data-image-dimensions')||'').split('x').map(Number);
 entries.push({id:img.getAttribute('data-image-id')||key,postId:post.id,title:post.title||'Untitled',url:url.href,ratio:w>0&&h>0?w/h:1.5});
-}
-for(const el of template.content.querySelectorAll('.sqs-native-video[data-config-video]')){
+}else{
 try{
 const v=JSON.parse(el.getAttribute('data-config-video'));
 if(v.systemDataSourceType!=='mp4'||!v.alexandriaUrl?.includes('{variant}'))continue;
@@ -40,7 +42,7 @@ const urlFor=()=>v.alexandriaUrl.replace('{variant}','playlist.m3u8');
 const key=post.id+'|'+v.id;if(seen.has(key))continue;seen.add(key);
 entries.push({id:v.id||key,postId:post.id,title:post.title||'Untitled',kind:'video',url:urlFor(variants[0]),fullUrl:urlFor(variants[variants.length-1]),ratio:Number(v.aspectRatio)||16/9});
 }catch(err){console.warn('Atlas video metadata',err)}
-}}
+}}}
 if(stopped)return;
 if(!entries.length)throw Error('No photographs found in journal post bodies.');
 const scene=new THREE.Scene();scene.background=new THREE.Color('#ffffff');scene.fog=new THREE.FogExp2('#ffffff',.003);
@@ -64,7 +66,7 @@ h.on(Hls.Events.MANIFEST_PARSED,()=>{if(low)h.autoLevelCapping=0;else if(v.contr
 h.attachMedia(v);h.loadSource(url);
 }catch(e){if(videoTokens.get(v)===token)onError(e.message)}
 }
-const update=()=>status.textContent='023 · '+clusters.size+' clusters · '+loaded+' active / '+entries.length+' works'+(failed?' · '+failed+' failed':'')+(videoError?' · '+videoError:'');
+const update=()=>status.textContent='024 · '+clusters.size+' clusters · '+loaded+' active / '+entries.length+' works'+(failed?' · '+failed+' failed':'')+(videoError?' · '+videoError:'');
 function hash(s){let h=2166136261;for(const c of String(s)){h=Math.imul(h^c.charCodeAt(0),16777619)}return h>>>0}
 for(const e of entries){
 if(!clusters.has(e.postId))clusters.set(e.postId,[]);
