@@ -1,4 +1,4 @@
-// The Atlas — laboratory 021 — Visible Islands
+// The Atlas — laboratory 022 — Parallel Islands
 (async()=>{
 if(location.pathname.replace(/\/$/,'')!='/atlas-lab'||document.querySelector('#atlas-world,input[type=password]'))return;
 const root=document.createElement('div');root.id='atlas-world';
@@ -64,17 +64,25 @@ h.on(Hls.Events.MANIFEST_PARSED,()=>{if(low)h.autoLevelCapping=0;else if(v.contr
 h.attachMedia(v);h.loadSource(url);
 }catch(e){if(videoTokens.get(v)===token)onError(e.message)}
 }
-const update=()=>status.textContent='021 · '+clusters.size+' clusters · '+loaded+' active / '+entries.length+' works'+(failed?' · '+failed+' failed':'')+(videoError?' · '+videoError:'');
+const update=()=>status.textContent='022 · '+clusters.size+' clusters · '+loaded+' active / '+entries.length+' works'+(failed?' · '+failed+' failed':'')+(videoError?' · '+videoError:'');
 function hash(s){let h=2166136261;for(const c of String(s)){h=Math.imul(h^c.charCodeAt(0),16777619)}return h>>>0}
 for(const e of entries){
 if(!clusters.has(e.postId))clusters.set(e.postId,[]);
 clusters.get(e.postId).push(e);
+}let ci=0;
+const columns=Math.min(2,clusters.size);
+const groups=[...clusters.values()];
+const spacing=30;
+const rowDepths=[];
+let rowZ=clusters.size>1?-36:-8;
+for(let j=0;j<groups.length;j+=columns){
+ rowDepths.push(rowZ);
+ rowZ-=Math.max(...groups.slice(j,j+columns).map(g=>(g.length-1)*5.5))+26;
 }
-let ci=0, nextClusterZ=-8;
-for(const group of clusters.values()){
-const centerZ=nextClusterZ;const centerX=ci===0?0:(ci%2?9:-9);
-// Reserve the full depth of each journal plus a clear interval before the next.
-nextClusterZ=centerZ-(group.length-1)*5.5-20;
+for(const group of groups){
+const centerZ=rowDepths[Math.floor(ci/columns)];
+const centerX=columns===1?0:((ci%columns)-.5)*spacing;
+
 
 group.forEach((e,i)=>{
 const a=i*2.39996;const rad=Math.min(12,3.5+Math.sqrt(i)*3.0);const width=3.7+(hash(e.id)%260)/100;
