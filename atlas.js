@@ -1,4 +1,4 @@
-// The Atlas — laboratory 018 — Streaming Field
+// The Atlas — laboratory 019 — Journal Islands
 (async()=>{
 if(location.pathname.replace(/\/$/,'')!='/atlas-lab'||document.querySelector('#atlas-world,input[type=password]'))return;
 const root=document.createElement('div');root.id='atlas-world';
@@ -64,15 +64,17 @@ h.on(Hls.Events.MANIFEST_PARSED,()=>{if(low)h.autoLevelCapping=0;else if(v.contr
 h.attachMedia(v);h.loadSource(url);
 }catch(e){if(videoTokens.get(v)===token)onError(e.message)}
 }
-const update=()=>status.textContent='018 · '+posts.length+' journal entries · '+loaded+' active / '+entries.length+' works'+(failed?' · '+failed+' failed':'')+(videoError?' · '+videoError:'');
+const update=()=>status.textContent='019 · '+posts.length+' journal entries · '+loaded+' active / '+entries.length+' works'+(failed?' · '+failed+' failed':'')+(videoError?' · '+videoError:'');
 function hash(s){let h=2166136261;for(const c of String(s)){h=Math.imul(h^c.charCodeAt(0),16777619)}return h>>>0}
 for(const e of entries){
 if(!clusters.has(e.postId))clusters.set(e.postId,[]);
 clusters.get(e.postId).push(e);
 }
-let ci=0;
+let ci=0, nextClusterZ=-8;
 for(const group of clusters.values()){
-const centerZ=-8-ci*55;const centerX=ci===0?0:Math.sin(ci*2.4)*17;
+const centerZ=nextClusterZ;const centerX=ci===0?0:Math.sin(ci*2.4)*12;
+// Reserve the full depth of each journal plus a clear interval before the next.
+nextClusterZ=centerZ-(group.length-1)*5.5-24;
 
 group.forEach((e,i)=>{
 const a=i*2.39996;const rad=3.5+Math.sqrt(i)*3.0;const width=3.7+(hash(e.id)%260)/100;
