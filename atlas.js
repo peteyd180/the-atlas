@@ -1,4 +1,4 @@
-// The Atlas — laboratory 014 — Unframed Viewing
+// The Atlas — laboratory 015 — Journal Titles
 (async()=>{
 if(location.pathname.replace(/\/$/,'')!='/atlas-lab'||document.querySelector('#atlas-world,input[type=password]'))return;
 const root=document.createElement('div');root.id='atlas-world';
@@ -62,15 +62,30 @@ h.on(Hls.Events.MANIFEST_PARSED,()=>{if(low)h.autoLevelCapping=0;else if(v.contr
 h.attachMedia(v);h.loadSource(url);
 }catch(e){onError(e.message)}
 }
-const update=()=>status.textContent='014 · '+posts.length+' journal entries · '+loaded+' / '+entries.length+' media loaded'+(failed?' · '+failed+' failed':'')+(videoError?' · '+videoError:'');
+const update=()=>status.textContent='015 · '+posts.length+' journal entries · '+loaded+' / '+entries.length+' media loaded'+(failed?' · '+failed+' failed':'')+(videoError?' · '+videoError:'');
 function hash(s){let h=2166136261;for(const c of String(s)){h=Math.imul(h^c.charCodeAt(0),16777619)}return h>>>0}
 for(const e of entries){
 if(!clusters.has(e.postId))clusters.set(e.postId,[]);
 clusters.get(e.postId).push(e);
 }
+const titles=[];
+await document.fonts.ready;
+const type=getComputedStyle(root);
+function makeTitle(text){
+ const c=document.createElement('canvas'),ctx=c.getContext('2d');
+ const font=type.fontWeight+' 100px '+type.fontFamily;
+ ctx.font=font;
+ const tw=Math.ceil(ctx.measureText(text).width);
+ c.width=Math.max(128,tw+48);c.height=160;
+ ctx.font=font;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=type.color;ctx.fillText(text,c.width/2,80);
+ const texture=new THREE.CanvasTexture(c);texture.colorSpace=THREE.SRGBColorSpace;
+ const width=Math.min(8,c.width/160*1.15);
+ return new THREE.Mesh(new THREE.PlaneGeometry(width,width*c.height/c.width),new THREE.MeshBasicMaterial({map:texture,transparent:true,depthWrite:false,side:THREE.DoubleSide}));
+}
 let ci=0;
 for(const group of clusters.values()){
 const centerZ=-8-ci*55;const centerX=ci===0?0:Math.sin(ci*2.4)*17;
+const label=makeTitle(group[0].title);label.position.set(centerX,2.5,centerZ+1.5);scene.add(label);titles.push({mesh:label,original:label.position.clone()});
 group.forEach((e,i)=>{
 const a=i*2.39996;const rad=3.5+Math.sqrt(i)*3.0;const width=3.7+(hash(e.id)%260)/100;
 const mesh=new THREE.Mesh(new THREE.PlaneGeometry(width,width/e.ratio),new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.DoubleSide}));
@@ -108,6 +123,7 @@ function recycleField(){
    loopOffset.applyQuaternion(camera.quaternion);
    objects[i].position.copy(camera.position).add(loopOffset);
  }
+ for(const t of titles){loopOffset.copy(t.original);loopOffset.z-=30;loopOffset.applyQuaternion(camera.quaternion);t.mesh.position.copy(camera.position).add(loopOffset);}
 }
 canvas.addEventListener('pointerdown',e=>{stop();drag=true;distance=0;downTime=performance.now();lastX=e.clientX;lastY=e.clientY;canvas.setPointerCapture(e.pointerId)});
 canvas.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;distance+=Math.abs(dx)+Math.abs(dy);slideX-=dx*.018;slideY+=dy*.018;lastX=e.clientX;lastY=e.clientY});
@@ -131,11 +147,12 @@ function blur(){keys.clear();drag=false;velocity=slideX=slideY=0;stop()}
 function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}
 window.addEventListener('focus',resume);window.addEventListener('keydown',kd);window.addEventListener('keyup',ku);window.addEventListener('blur',blur);window.addEventListener('resize',resize);
 
-cleanup=()=>{window.removeEventListener('focus',resume);window.removeEventListener('keydown',kd);window.removeEventListener('keyup',ku);window.removeEventListener('blur',blur);window.removeEventListener('resize',resize);for(const m of objects){const v=m.userData.videoElement;if(v){releaseVideo(v)}m.geometry.dispose();m.material.map?.dispose();m.material.dispose()}renderer.dispose()};
+cleanup=()=>{window.removeEventListener('focus',resume);window.removeEventListener('keydown',kd);window.removeEventListener('keyup',ku);window.removeEventListener('blur',blur);window.removeEventListener('resize',resize);for(const m of objects){const v=m.userData.videoElement;if(v){releaseVideo(v)}m.geometry.dispose();m.material.map?.dispose();m.material.dispose()}for(const t of titles){t.mesh.geometry.dispose();t.mesh.material.map.dispose();t.mesh.material.dispose()}renderer.dispose()};
 function animate(){if(stopped)return;requestAnimationFrame(animate);const step=Math.min(clock.getDelta(),.05)*60;for(const m of objects){const v=m.userData.videoElement;if(!v)continue;const play=mode==='wander'&&detail.style.display!=='flex'&&!document.hidden&&m.position.distanceTo(camera.position)<100&&!matchMedia('(prefers-reduced-motion: reduce)').matches;if(play&&v.paused&&!v.error&&v.readyState>=2){if(!v.attempting){v.attempting=true;v.play().catch(()=>{}).finally(()=>{v.attempting=false})}}else if(!play&&!v.paused)v.pause()}
 if(mode!=='wander')return;const smoothing=1-Math.pow(.935,step);camera.rotation.y+=(yaw-camera.rotation.y)*smoothing;camera.rotation.x+=(pitch-camera.rotation.x)*smoothing;
 if(detail.style.display!=='flex'){if(keys.has('w')||keys.has('arrowup'))velocity+=.012*step;if(keys.has('s')||keys.has('arrowdown'))velocity-=.012*step;if(keys.has('a')||keys.has('arrowleft'))yaw+=.012*step;if(keys.has('d')||keys.has('arrowright'))yaw-=.012*step;velocity=THREE.MathUtils.clamp(velocity,-.4,.4);camera.getWorldDirection(forward);if(!drag&&!keys.size&&performance.now()>=resumeAt){resumeAt=Infinity;auto=!matchMedia('(prefers-reduced-motion: reduce)').matches;}driftVelocity=auto?driftVelocity+(flightSpeed-driftVelocity)*(1-Math.pow(.975,step)):0;camera.position.addScaledVector(forward,(velocity+driftVelocity)*step);right.set(1,0,0).applyQuaternion(camera.quaternion);up.set(0,1,0).applyQuaternion(camera.quaternion);const glide=1-Math.pow(.84,step);camera.position.addScaledVector(right,slideX*glide);camera.position.addScaledVector(up,slideY*glide);slideX*=1-glide;slideY*=1-glide;velocity*=Math.pow(.94,step);recycleField()}
 for(const m of objects){m.quaternion.copy(camera.quaternion)}
+for(const t of titles)t.mesh.quaternion.copy(camera.quaternion);
 renderer.render(scene,camera)}
 animate();
 }catch(e){console.error('Atlas',e);status.textContent='Atlas: '+e.message}
