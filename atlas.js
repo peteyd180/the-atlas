@@ -1,4 +1,4 @@
-// The Atlas — laboratory 015 — Journal Titles
+// The Atlas — laboratory 016 — Airborne Titles
 (async()=>{
 if(location.pathname.replace(/\/$/,'')!='/atlas-lab'||document.querySelector('#atlas-world,input[type=password]'))return;
 const root=document.createElement('div');root.id='atlas-world';
@@ -62,7 +62,7 @@ h.on(Hls.Events.MANIFEST_PARSED,()=>{if(low)h.autoLevelCapping=0;else if(v.contr
 h.attachMedia(v);h.loadSource(url);
 }catch(e){onError(e.message)}
 }
-const update=()=>status.textContent='015 · '+posts.length+' journal entries · '+loaded+' / '+entries.length+' media loaded'+(failed?' · '+failed+' failed':'')+(videoError?' · '+videoError:'');
+const update=()=>status.textContent='016 · '+posts.length+' journal entries · '+loaded+' / '+entries.length+' media loaded'+(failed?' · '+failed+' failed':'')+(videoError?' · '+videoError:'');
 function hash(s){let h=2166136261;for(const c of String(s)){h=Math.imul(h^c.charCodeAt(0),16777619)}return h>>>0}
 for(const e of entries){
 if(!clusters.has(e.postId))clusters.set(e.postId,[]);
@@ -73,7 +73,7 @@ await document.fonts.ready;
 const type=getComputedStyle(root);
 function makeTitle(text){
  const c=document.createElement('canvas'),ctx=c.getContext('2d');
- const font=type.fontWeight+' 100px '+type.fontFamily;
+ const font='200 100px '+type.fontFamily;
  ctx.font=font;
  const tw=Math.ceil(ctx.measureText(text).width);
  c.width=Math.max(128,tw+48);c.height=160;
@@ -85,7 +85,7 @@ function makeTitle(text){
 let ci=0;
 for(const group of clusters.values()){
 const centerZ=-8-ci*55;const centerX=ci===0?0:Math.sin(ci*2.4)*17;
-const label=makeTitle(group[0].title);label.position.set(centerX,2.5,centerZ+1.5);scene.add(label);titles.push({mesh:label,original:label.position.clone()});
+
 group.forEach((e,i)=>{
 const a=i*2.39996;const rad=3.5+Math.sqrt(i)*3.0;const width=3.7+(hash(e.id)%260)/100;
 const mesh=new THREE.Mesh(new THREE.PlaneGeometry(width,width/e.ratio),new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.DoubleSide}));
@@ -98,7 +98,13 @@ let reported=false;const fail=(reason)=>{if(reported)return;reported=true;failed
 }
 const u=new URL(e.url);u.searchParams.set('format','1500w');
 loader.load(u.href,t=>{if(stopped){t.dispose();return}t.colorSpace=THREE.SRGBColorSpace;mesh.material.map=t;mesh.material.needsUpdate=true;if(t.image.width&&t.image.height){mesh.geometry.dispose();mesh.geometry=new THREE.PlaneGeometry(width,width*t.image.height/t.image.width)}mesh.visible=true;loaded++;update()},undefined,()=>{failed++;update()});
-});ci++;
+});
+const members=objects.filter(m=>m.userData.postId===group[0].postId);
+const label=makeTitle(group[0].title);
+const top=Math.max(...members.map(m=>m.position.y+m.geometry.parameters.height/2));
+label.position.set(centerX,top+1.5+label.geometry.parameters.height/2,centerZ-(group.length-1)*2.75);
+scene.add(label);titles.push({mesh:label,original:label.position.clone(),members});
+ci++;
 }
 update();
 let mode='wander';
@@ -152,7 +158,25 @@ function animate(){if(stopped)return;requestAnimationFrame(animate);const step=M
 if(mode!=='wander')return;const smoothing=1-Math.pow(.935,step);camera.rotation.y+=(yaw-camera.rotation.y)*smoothing;camera.rotation.x+=(pitch-camera.rotation.x)*smoothing;
 if(detail.style.display!=='flex'){if(keys.has('w')||keys.has('arrowup'))velocity+=.012*step;if(keys.has('s')||keys.has('arrowdown'))velocity-=.012*step;if(keys.has('a')||keys.has('arrowleft'))yaw+=.012*step;if(keys.has('d')||keys.has('arrowright'))yaw-=.012*step;velocity=THREE.MathUtils.clamp(velocity,-.4,.4);camera.getWorldDirection(forward);if(!drag&&!keys.size&&performance.now()>=resumeAt){resumeAt=Infinity;auto=!matchMedia('(prefers-reduced-motion: reduce)').matches;}driftVelocity=auto?driftVelocity+(flightSpeed-driftVelocity)*(1-Math.pow(.975,step)):0;camera.position.addScaledVector(forward,(velocity+driftVelocity)*step);right.set(1,0,0).applyQuaternion(camera.quaternion);up.set(0,1,0).applyQuaternion(camera.quaternion);const glide=1-Math.pow(.84,step);camera.position.addScaledVector(right,slideX*glide);camera.position.addScaledVector(up,slideY*glide);slideX*=1-glide;slideY*=1-glide;velocity*=Math.pow(.94,step);recycleField()}
 for(const m of objects){m.quaternion.copy(camera.quaternion)}
-for(const t of titles)t.mesh.quaternion.copy(camera.quaternion);
+camera.updateMatrixWorld();
+const corner=new THREE.Vector3();
+function bounds(m){
+ m.updateMatrixWorld();
+ const g=m.geometry.parameters;
+ let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
+ for(const x of [-g.width/2,g.width/2])for(const y of [-g.height/2,g.height/2]){
+ corner.set(x,y,0).applyMatrix4(m.matrixWorld).project(camera);
+ if(corner.z < -1||corner.z > 1)return null;
+ x0=Math.min(x0,corner.x);x1=Math.max(x1,corner.x);y0=Math.min(y0,corner.y);y1=Math.max(y1,corner.y);
+ }
+ return {x0,x1,y0,y1};
+}
+const artworkBounds=objects.filter(m=>m.visible).map(bounds).filter(Boolean);
+for(const t of titles){
+ t.mesh.quaternion.copy(camera.quaternion);
+ const b=bounds(t.mesh);
+ t.mesh.visible=!!b&&!artworkBounds.some(a=>b.x0<a.x1&&b.x1>a.x0&&b.y0<a.y1&&b.y1>a.y0);
+}
 renderer.render(scene,camera)}
 animate();
 }catch(e){console.error('Atlas',e);status.textContent='Atlas: '+e.message}
