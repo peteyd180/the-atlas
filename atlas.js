@@ -3,7 +3,7 @@
 if(location.pathname.replace(/\/$/,'')!='/atlas-lab'||document.querySelector('#atlas-world,input[type=password]'))return;
 const root=document.createElement('div');root.id='atlas-world';
 root.style.cssText='position:fixed;inset:0;z-index:9999;background:#ffffff;color:#38362f;font-size:16px;font-family:inherit;font-weight:inherit;overflow:hidden;touch-action:none';
-root.innerHTML='<style>#atlas-world canvas{display:block;cursor:grab}#atlas-world button{background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:8px}#atlas-world .hud{position:absolute;z-index:2}#atlas-world .detail{position:absolute;inset:0;background:#ffffff;z-index:4;display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px}#atlas-world .detail video,#atlas-world .detail img{max-width:88vw;max-height:78vh;object-fit:contain}#atlas-world .hud button[aria-pressed=true]{text-decoration:underline;text-underline-offset:5px}#atlas-world .atlas-gallery{position:absolute;inset:78px 0 0;z-index:1;background:#fff;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding:24px 5vw 64px;box-sizing:border-box}#atlas-world .atlas-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:32px;align-items:center}#atlas-world .atlas-grid button{padding:0;display:block;width:100%;cursor:zoom-in}#atlas-world .atlas-grid video,#atlas-world .atlas-grid img{display:block;width:100%;height:auto;max-height:320px;object-fit:contain}#atlas-world .atlas-gallery h2{font-size:16px;font-family:inherit;font-weight:inherit;margin:28px 0 24px}#atlas-world .atlas-gallery section+section{margin-top:48px}@media(max-width:600px){#atlas-world .atlas-gallery{inset:105px 0 0}#atlas-world .atlas-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}#atlas-world [data-wander],#atlas-world [data-thumbnails]{font-size:12px}}</style><div class="hud" style="top:28px;left:32px">Peter Dawson</div><div class="hud" style="top:20px;right:24px"><button data-wander aria-pressed="true">Wander</button><button data-thumbnails aria-pressed="false">Thumbnails</button></div><div class="hud" data-status style="bottom:24px;left:24px;font-size:12px;max-width:80vw">Reading Studio Journal…</div><div class="hud" data-hint style="bottom:24px;left:50%;transform:translateX(-50%);font-size:10px;letter-spacing:2px;pointer-events:none">DRAG TO EXPLORE · SCROLL TO FLY</div><div class="detail"><img alt=""><video hidden controls playsinline></video></div>';
+root.innerHTML='<style>#atlas-world canvas{display:block;cursor:grab}#atlas-world button{background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:8px}#atlas-world .hud{position:absolute;z-index:2}#atlas-world .detail{position:absolute;inset:0;background:#ffffff;z-index:4;display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px}#atlas-world .detail video,#atlas-world .detail img{max-width:88vw;max-height:78vh;object-fit:contain}#atlas-world .hud button[aria-pressed=true]{text-decoration:underline;text-underline-offset:5px}#atlas-world .atlas-gallery{position:absolute;inset:78px 0 0;z-index:1;background:#fff;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding:24px 5vw 64px;box-sizing:border-box}#atlas-world .atlas-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:32px;align-items:center}#atlas-world .atlas-grid button{padding:0;display:block;width:100%;cursor:zoom-in}#atlas-world .atlas-grid video,#atlas-world .atlas-grid img{display:block;width:100%;height:auto;max-height:320px;object-fit:contain}#atlas-world .atlas-gallery h2{font-size:16px;font-family:inherit;font-weight:inherit;margin:28px 0 24px}#atlas-world .atlas-gallery section+section{margin-top:48px}@media(max-width:600px){#atlas-world .atlas-gallery{inset:105px 0 0}#atlas-world .atlas-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}#atlas-world [data-wander],#atlas-world [data-thumbnails]{font-size:12px}}</style><div class="hud" style="top:28px;left:32px">Peter Dawson</div><div class="hud" style="top:20px;right:24px"><button data-wander aria-pressed="true">Wander</button><button data-thumbnails aria-pressed="false">Thumbnails</button></div><div class="hud" data-status style="bottom:24px;left:24px;font-size:12px;max-width:80vw">Reading Studio Journal…</div><div class="hud" data-hint style="bottom:24px;left:50%;transform:translateX(-50%);font-size:10px;letter-spacing:2px;pointer-events:none">SWIPE TO EXPLORE · PINCH TO FLY</div><div class="detail"><img alt=""><video hidden controls playsinline></video></div>';
 document.body.append(root);
 const status=root.querySelector('[data-status]'), detail=root.querySelector('.detail');
 let cleanup=()=>{};let stopped=false;
@@ -244,7 +244,37 @@ function endPointer(e,cancelled){
 canvas.addEventListener('pointerup',e=>endPointer(e,false));
 canvas.addEventListener('pointercancel',e=>endPointer(e,true));
 canvas.addEventListener('lostpointercapture',e=>endPointer(e,true));
-canvas.addEventListener('wheel',e=>{stop();e.preventDefault();velocity+=THREE.MathUtils.clamp(e.deltaY*.0008,-.45,.45);resume()},{passive:false});
+// Trackpad scrolling pans the world; pinch (Ctrl+wheel) flies through depth.
+let gestureScale=null;
+canvas.addEventListener('wheel',e=>{
+ stop();e.preventDefault();
+ const unit=e.deltaMode===1?16:e.deltaMode===2?innerHeight:1;
+ const dx=e.deltaX*unit,dy=e.deltaY*unit;
+ if(gestureScale!==null)return;
+ if(e.ctrlKey||e.metaKey||e.altKey){
+  velocity+=THREE.MathUtils.clamp(-dy*.003,-.45,.45);
+ }else{
+  slideX+=THREE.MathUtils.clamp(dx*.025,-8,8);
+  slideY-=THREE.MathUtils.clamp(dy*.025,-8,8);
+ }
+ resume();
+},{passive:false});
+// Safari also exposes native trackpad pinch gestures.
+canvas.addEventListener('gesturestart',e=>{
+ e.preventDefault();stop();gestureScale=e.scale||1;slideX=slideY=velocity=0;
+},{passive:false});
+canvas.addEventListener('gesturechange',e=>{
+ e.preventDefault();if(gestureScale===null)return;
+ const scale=e.scale||1;
+ if(scale>0&&gestureScale>0){
+  camera.position.z-=THREE.MathUtils.clamp(Math.log(scale/gestureScale)*24,-5,5);
+  boundFlight();
+ }
+ gestureScale=scale;
+},{passive:false});
+canvas.addEventListener('gestureend',e=>{
+ e.preventDefault();gestureScale=null;resume();
+},{passive:false});
 const openPhoto=(d)=>{detail.style.backgroundColor=atmospheres.get(d.postId)||'#ffffff';stop();keys.clear();drag=false;velocity=slideX=slideY=0;const image=detail.querySelector('img'),film=detail.querySelector('video');image.hidden=d.kind==='video';film.hidden=d.kind!=='video';if(d.kind==='video'){film.muted=false;attachVideo(film,d.fullUrl,false,reason=>console.warn('Atlas detail video',reason));}else{image.src=d.url;image.alt=d.title;}detail.style.display='flex'};
 const close=()=>{if(detail.style.display!=='flex')return;detail.style.display='none';detail.querySelector('img').removeAttribute('src');const film=detail.querySelector('video');releaseVideo(film);film.hidden=true;keys.clear();velocity=slideX=slideY=driftVelocity=0;auto=false;resumeAt=matchMedia('(prefers-reduced-motion: reduce)').matches?Infinity:performance.now()+250};
 
@@ -258,7 +288,7 @@ detail.addEventListener('click',e=>{if(e.target===detail)close()});
 detail.style.cursor='pointer';detail.querySelector('img').style.cursor='default';
 function kd(e){if(e.key==='Escape')close();if(mode!=='wander'||detail.style.display==='flex'||e.target.closest?.('button'))return;const k=e.key.toLowerCase();if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(k)){stop();e.preventDefault();keys.add(k)}}
 function ku(e){if(keys.delete(e.key.toLowerCase()))resume()}
-function blur(){keys.clear();resetPointers();velocity=slideX=slideY=0;stop()}
+function blur(){gestureScale=null;keys.clear();resetPointers();velocity=slideX=slideY=0;stop()}
 function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}
 window.addEventListener('focus',resume);window.addEventListener('keydown',kd);window.addEventListener('keyup',ku);window.addEventListener('blur',blur);window.addEventListener('resize',resize);
 
