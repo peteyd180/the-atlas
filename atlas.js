@@ -1,4 +1,4 @@
-// The Atlas — laboratory 027 — Distant Worlds
+// The Atlas — laboratory 028 — Atmospheric Lightbox
 (async()=>{
 if(location.pathname.replace(/\/$/,'')!='/atlas-lab'||document.querySelector('#atlas-world,input[type=password]'))return;
 const root=document.createElement('div');root.id='atlas-world';
@@ -69,7 +69,7 @@ h.on(Hls.Events.MANIFEST_PARSED,()=>{if(low)h.autoLevelCapping=0;else if(v.contr
 h.attachMedia(v);h.loadSource(url);
 }catch(e){if(videoTokens.get(v)===token)onError(e.message)}
 }
-const update=()=>status.textContent='027 · '+clusters.size+' clusters · '+loaded+' active / '+entries.length+' works'+(failed?' · '+failed+' failed':'')+(videoError?' · '+videoError:'');
+const update=()=>status.textContent='028 · '+clusters.size+' clusters · '+loaded+' active / '+entries.length+' works'+(failed?' · '+failed+' failed':'')+(videoError?' · '+videoError:'');
 function hash(s){let h=2166136261;for(const c of String(s)){h=Math.imul(h^c.charCodeAt(0),16777619)}return h>>>0}
 for(const e of entries){
 if(!clusters.has(e.postId))clusters.set(e.postId,[]);
@@ -214,7 +214,7 @@ canvas.addEventListener('pointerup',e=>endPointer(e,false));
 canvas.addEventListener('pointercancel',e=>endPointer(e,true));
 canvas.addEventListener('lostpointercapture',e=>endPointer(e,true));
 canvas.addEventListener('wheel',e=>{stop();e.preventDefault();velocity+=THREE.MathUtils.clamp(e.deltaY*.0008,-.45,.45);resume()},{passive:false});
-const openPhoto=(d)=>{stop();keys.clear();drag=false;velocity=slideX=slideY=0;const image=detail.querySelector('img'),film=detail.querySelector('video');image.hidden=d.kind==='video';film.hidden=d.kind!=='video';if(d.kind==='video'){film.muted=false;attachVideo(film,d.fullUrl,false,reason=>console.warn('Atlas detail video',reason));}else{image.src=d.url;image.alt=d.title;}detail.style.display='flex'};
+const openPhoto=(d)=>{detail.style.backgroundColor=atmospheres.get(d.postId)||'#ffffff';stop();keys.clear();drag=false;velocity=slideX=slideY=0;const image=detail.querySelector('img'),film=detail.querySelector('video');image.hidden=d.kind==='video';film.hidden=d.kind!=='video';if(d.kind==='video'){film.muted=false;attachVideo(film,d.fullUrl,false,reason=>console.warn('Atlas detail video',reason));}else{image.src=d.url;image.alt=d.title;}detail.style.display='flex'};
 const close=()=>{if(detail.style.display!=='flex')return;detail.style.display='none';detail.querySelector('img').removeAttribute('src');const film=detail.querySelector('video');releaseVideo(film);film.hidden=true;keys.clear();velocity=slideX=slideY=driftVelocity=0;auto=false;resumeAt=matchMedia('(prefers-reduced-motion: reduce)').matches?Infinity:performance.now()+250};
 
 const gallery=document.createElement('div');gallery.className='atlas-gallery';gallery.hidden=true;gallery.setAttribute('aria-label','Photograph thumbnails');root.append(gallery);
