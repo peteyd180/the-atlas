@@ -1,4 +1,4 @@
-// The Atlas — laboratory 036 — Pure Wander
+// The Atlas — laboratory 037 — Pure Wander
 (async()=>{
 if(location.pathname.replace(/\/$/,'')!='/atlas-lab'||document.querySelector('#atlas-world,input[type=password]'))return;
 const root=document.createElement('div');root.id='atlas-world';
@@ -115,7 +115,7 @@ h.on(Hls.Events.MANIFEST_PARSED,()=>{if(low)h.autoLevelCapping=0;else if(v.contr
 h.attachMedia(v);h.loadSource(url);
 }catch(e){if(videoTokens.get(v)===token)onError(e.message)}
 }
-const update=()=>status.textContent='036 · '+clusters.size+' clusters · '+loaded+' active / '+entries.length+' works'+(failed?' · '+failed+' failed':'')+(videoError?' · '+videoError:'')+(sourceErrors.length?' · '+sourceErrors.length+' source errors':'');
+const update=()=>status.textContent='037 · '+clusters.size+' clusters · '+loaded+' active / '+entries.length+' works'+(failed?' · '+failed+' failed':'')+(videoError?' · '+videoError:'')+(sourceErrors.length?' · '+sourceErrors.length+' source errors':'');
 function hash(s){let h=2166136261;for(const c of String(s)){h=Math.imul(h^c.charCodeAt(0),16777619)}return h>>>0}
 for(const e of entries){
 if(!clusters.has(e.postId))clusters.set(e.postId,[]);
@@ -127,15 +127,21 @@ const spacing=50, verticalSpacing=28, centerZ=-8;
 const journalLocations=[];
 for(const group of groups){
 const row=Math.floor(ci/columns), col=ci%columns, rowCount=Math.min(columns,groups.length-row*columns);
-const centerX=(col-(rowCount-1)/2)*spacing;
-const centerY=((rows-1)/2-row)*verticalSpacing;
+const centerX=(col-(rowCount-1)/2)*spacing+Math.sin(ci*2.17)*4;
+const centerY=((rows-1)/2-row)*verticalSpacing+Math.sin(ci*1.73)*3.5;
 journalLocations.push({x:centerX,y:centerY,back:centerZ-(group.length-1)*5.5-8});
 
 
 group.forEach((e,i)=>{
-const a=i*2.39996;const rad=Math.min(12,3.5+Math.sqrt(i)*3.0);const width=3.7+(hash(e.id)%260)/100;
+const seed=hash(e.id),a=i*2.39996+ci*.83;
+// Loosely connected constellations: alternate core and peripheral works.
+const outer=i%3===1||i%5===3;
+const rx=outer?22+(seed%600)/100:7+Math.min(10,Math.sqrt(i)*3);
+const ry=outer?13+((seed>>>8)%400)/100:5+Math.min(6,Math.sqrt(i)*2);
+const width=(i%5===0?9.5:4.4)+((seed>>>12)%400)/100;
+const z=centerZ-i*5.5+(i%5===0?7:0);
 const mesh=new THREE.Mesh(new THREE.PlaneGeometry(width,width/e.ratio),new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.DoubleSide}));
-mesh.position.set(centerX+Math.cos(a)*rad,centerY+Math.sin(a)*rad*.53,centerZ-i*5.5);
+mesh.position.set(centerX+Math.cos(a)*rx,centerY+Math.sin(a)*ry,z);
 mesh.rotation.set(0,0,0);mesh.userData=e;mesh.visible=false;scene.add(mesh);objects.push(mesh);
 mesh.userData={...e,baseWidth:width,quality:0,wanted:0,loading:false,generation:0,retryAt:0};
 });
@@ -149,7 +155,7 @@ if(groups.length>=3){
  const below=journalLocations[columns];
  const startX=narrow?first.x:first.x+(across.x-first.x)*.76;
  const startY=below?(first.y+below.y)/2:first.y;
- camera.position.set(startX,startY,52);
+ camera.position.set(startX,startY,46);
 }else{
  camera.position.set(groups.length===2&&!narrow?0:first.x,first.y,groups.length===2&&!narrow?42:22);
 }
@@ -243,8 +249,8 @@ const flightSpeed=.0096;
 let flightDirection=1;
 const worldFront=groups.length===1?34:52;
 const worldBack=Math.min(...journalLocations.map(g=>g.back));
-const minX=Math.min(...journalLocations.map(g=>g.x))-20,maxX=Math.max(...journalLocations.map(g=>g.x))+20;
-const minY=Math.min(...journalLocations.map(g=>g.y))-16,maxY=Math.max(...journalLocations.map(g=>g.y))+16;
+const minX=Math.min(...journalLocations.map(g=>g.x))-32,maxX=Math.max(...journalLocations.map(g=>g.x))+32;
+const minY=Math.min(...journalLocations.map(g=>g.y))-22,maxY=Math.max(...journalLocations.map(g=>g.y))+22;
 const atmosphereGroups=[...clusters.keys()].map(id=>({color:new THREE.Color(atmospheres.get(id)||'#ffffff'),meshes:objects.filter(o=>o.userData.postId===id)}));
 const white=new THREE.Color('#ffffff'), targetColor=new THREE.Color(), blendColor=new THREE.Color();
 function updateAtmosphere(step){
