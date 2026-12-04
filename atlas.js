@@ -1,4 +1,4 @@
-// The Atlas — laboratory 026 — Sharper Atmospheres
+// The Atlas — laboratory 027 — Distant Worlds
 (async()=>{
 if(location.pathname.replace(/\/$/,'')!='/atlas-lab'||document.querySelector('#atlas-world,input[type=password]'))return;
 const root=document.createElement('div');root.id='atlas-world';
@@ -69,7 +69,7 @@ h.on(Hls.Events.MANIFEST_PARSED,()=>{if(low)h.autoLevelCapping=0;else if(v.contr
 h.attachMedia(v);h.loadSource(url);
 }catch(e){if(videoTokens.get(v)===token)onError(e.message)}
 }
-const update=()=>status.textContent='026 · '+clusters.size+' clusters · '+loaded+' active / '+entries.length+' works'+(failed?' · '+failed+' failed':'')+(videoError?' · '+videoError:'');
+const update=()=>status.textContent='027 · '+clusters.size+' clusters · '+loaded+' active / '+entries.length+' works'+(failed?' · '+failed+' failed':'')+(videoError?' · '+videoError:'');
 function hash(s){let h=2166136261;for(const c of String(s)){h=Math.imul(h^c.charCodeAt(0),16777619)}return h>>>0}
 for(const e of entries){
 if(!clusters.has(e.postId))clusters.set(e.postId,[]);
@@ -77,12 +77,12 @@ clusters.get(e.postId).push(e);
 }let ci=0;
 const columns=Math.min(2,clusters.size);
 const groups=[...clusters.values()];
-const spacing=30;
+const spacing=76;
 const rowDepths=[];
-let rowZ=clusters.size>1?-36:-8;
+let rowZ=clusters.size>1?-72:-8;
 for(let j=0;j<groups.length;j+=columns){
  rowDepths.push(rowZ);
- rowZ-=Math.max(...groups.slice(j,j+columns).map(g=>(g.length-1)*5.5))+26;
+ rowZ-=Math.max(...groups.slice(j,j+columns).map(g=>(g.length-1)*5.5))+65;
 }
 for(const group of groups){
 const centerZ=rowDepths[Math.floor(ci/columns)];
@@ -158,9 +158,9 @@ const originalPositions=objects.map(o=>o.position.clone());
 const atmosphereGroups=[...clusters.keys()].map(id=>({color:new THREE.Color(atmospheres.get(id)||'#ffffff'),meshes:objects.filter(o=>o.userData.postId===id)}));
 const white=new THREE.Color('#ffffff'), targetColor=new THREE.Color(), blendColor=new THREE.Color();
 function updateAtmosphere(step){
- let total=0;targetColor.setRGB(0,0,0);
- for(const g of atmosphereGroups){let dist=Infinity;for(const m of g.meshes)dist=Math.min(dist,m.position.distanceTo(camera.position));const w=1-THREE.MathUtils.smoothstep(dist,17,24);if(w>0){targetColor.add(blendColor.copy(g.color).multiplyScalar(w));total+=w;}}
- if(total<1)targetColor.add(blendColor.copy(white).multiplyScalar(1-total));else targetColor.multiplyScalar(1/total);
+ let nearest=null, nearestDist=Infinity;
+ for(const g of atmosphereGroups){let dist=Infinity;for(const m of g.meshes)dist=Math.min(dist,m.position.distanceTo(camera.position));if(dist<nearestDist){nearestDist=dist;nearest=g;}}
+ targetColor.copy(white);if(nearest)targetColor.lerp(nearest.color,1-THREE.MathUtils.smoothstep(nearestDist,17,24));
  scene.background.lerp(targetColor,1-Math.pow(.85,step));scene.fog.color.copy(scene.background);
  const c=scene.background;root.style.color=(.2126*c.r+.7152*c.g+.0722*c.b)<.22?'#eeeeee':'#38362f';
 }
