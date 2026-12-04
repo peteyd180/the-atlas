@@ -1,19 +1,65 @@
-// The Atlas — laboratory 035 — Pure Wander
+// The Atlas — laboratory 036 — Pure Wander
 (async()=>{
 if(location.pathname.replace(/\/$/,'')!='/atlas-lab'||document.querySelector('#atlas-world,input[type=password]'))return;
 const root=document.createElement('div');root.id='atlas-world';
 root.style.cssText='position:fixed;inset:0;z-index:9999;background:#ffffff;color:#38362f;font-size:16px;font-family:inherit;font-weight:inherit;overflow:hidden;touch-action:none';
-root.innerHTML='<style>#atlas-world canvas{display:block;cursor:grab}#atlas-world button{background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:8px}#atlas-world .hud{position:absolute;z-index:2}#atlas-world .detail{position:absolute;inset:0;background:#ffffff;z-index:4;display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px}#atlas-world .detail video,#atlas-world .detail img{max-width:88vw;max-height:78vh;object-fit:contain}#atlas-world .hud button[aria-pressed=true]{text-decoration:underline;text-underline-offset:5px}#atlas-world .atlas-gallery{position:absolute;inset:78px 0 0;z-index:1;background:#fff;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding:24px 5vw 64px;box-sizing:border-box}#atlas-world .atlas-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:32px;align-items:center}#atlas-world .atlas-grid button{padding:0;display:block;width:100%;cursor:zoom-in}#atlas-world .atlas-grid video,#atlas-world .atlas-grid img{display:block;width:100%;height:auto;max-height:320px;object-fit:contain}#atlas-world .atlas-gallery h2{font-size:16px;font-family:inherit;font-weight:inherit;margin:28px 0 24px}#atlas-world .atlas-gallery section+section{margin-top:48px}@media(max-width:600px){#atlas-world .atlas-gallery{inset:105px 0 0}#atlas-world .atlas-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}#atlas-world [data-wander],#atlas-world [data-thumbnails]{font-size:12px}}</style><div class="hud" style="top:28px;left:32px">Peter Dawson</div><div class="hud" style="top:20px;right:24px"><button data-wander aria-pressed="true">Wander</button><button data-thumbnails aria-pressed="false">Thumbnails</button></div><div class="hud" data-status style="bottom:24px;left:24px;font-size:12px;max-width:80vw">Reading Studio Journal…</div><div class="hud" data-hint style="bottom:24px;left:50%;transform:translateX(-50%);font-size:10px;letter-spacing:2px;pointer-events:none">SWIPE TO EXPLORE · PINCH TO FLY</div><div class="detail"><img alt=""><video hidden controls playsinline></video></div>';
+root.innerHTML='<style>#atlas-world canvas{display:block;cursor:grab}#atlas-world button{background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:8px}#atlas-world .hud{position:absolute;z-index:2}#atlas-world .detail{position:absolute;inset:0;background:#ffffff;z-index:4;display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px}#atlas-world .detail video,#atlas-world .detail img{max-width:88vw;max-height:78vh;object-fit:contain}#atlas-world .hud button[aria-pressed=true]{text-decoration:underline;text-underline-offset:5px}#atlas-world .atlas-gallery{position:absolute;inset:78px 0 0;z-index:1;background:#fff;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding:24px 5vw 64px;box-sizing:border-box}#atlas-world .atlas-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:32px;align-items:center}#atlas-world .atlas-grid button{padding:0;display:block;width:100%;cursor:zoom-in}#atlas-world .atlas-grid video,#atlas-world .atlas-grid img{display:block;width:100%;height:auto;max-height:320px;object-fit:contain}#atlas-world .atlas-gallery h2{font-size:16px;font-family:inherit;font-weight:inherit;margin:28px 0 24px}#atlas-world .atlas-gallery section+section{margin-top:48px}@media(max-width:600px){#atlas-world .atlas-gallery{inset:105px 0 0}#atlas-world .atlas-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}#atlas-world [data-wander],#atlas-world [data-thumbnails]{font-size:12px}}</style><div class="hud" style="top:28px;left:32px">Peter Dawson</div><div class="hud" style="top:20px;right:24px"><button data-wander aria-pressed="true">Wander</button><button data-thumbnails aria-pressed="false">Thumbnails</button></div><div class="hud" data-status style="bottom:24px;left:24px;font-size:12px;max-width:80vw">Reading Projects &amp; Studio Journal…</div><div class="hud" data-hint style="bottom:24px;left:50%;transform:translateX(-50%);font-size:10px;letter-spacing:2px;pointer-events:none">SWIPE TO EXPLORE · PINCH TO FLY</div><div class="detail"><img alt=""><video hidden controls playsinline></video></div>';
 document.body.append(root);
 const status=root.querySelector('[data-status]'), detail=root.querySelector('.detail');
 let cleanup=()=>{};let stopped=false;
 
 try{
 const THREE=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js');
-const response=await fetch('/studio-journal?format=json-pretty',{credentials:'same-origin',cache:'no-store'});
-if(!response.ok)throw Error('Journal HTTP '+response.status);
-const data=await response.json();
-const posts=Array.isArray(data.items)?data.items:[];
+const sourceErrors=[];
+async function readSource(path,format='text'){
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
+ try{
+  const response=await fetch(path,{credentials:'same-origin',cache:'no-store',signal:controller.signal});
+  if(!response.ok)throw Error('HTTP '+response.status);
+  return await response[format]();
+ }finally{clearTimeout(timer)}
+}
+function parseMarkup(html){
+ const template=document.createElement('template');template.innerHTML=html;return template.content;
+}
+async function readJournal(){
+ try{
+  const data=await readSource('/studio-journal?format=json-pretty','json');
+  return Array.isArray(data.items)?data.items:[];
+ }catch(e){sourceErrors.push('Journal');console.warn('Atlas journal',e);return []}
+}
+async function readProjects(){
+ try{
+  const index=parseMarkup(await readSource('/projects'));
+  const links=new Map();
+  for(const a of index.querySelectorAll('a.grid-item[href],#gridThumbs a[href]')){
+   const url=new URL(a.getAttribute('href'),location.origin);
+   if(url.origin!==location.origin||!/^\/projects\/[^/]+\/?$/.test(url.pathname))continue;
+   const path=url.pathname.replace(/\/$/,'');
+   if(!links.has(path))links.set(path,a.textContent.trim()||a.querySelector('img')?.alt||path.split('/').pop());
+  }
+  if(!links.size)throw Error('No portfolio projects found');
+  const jobs=[...links],results=new Array(jobs.length);
+  let cursor=0;
+  await Promise.all(Array.from({length:Math.min(4,jobs.length)},async()=>{
+   while(cursor<jobs.length){
+    const i=cursor++,[path,title]=jobs[i];
+    try{
+     const doc=parseMarkup(await readSource(path));
+     const gallery=doc.querySelector('#page')||doc.querySelector('main')||doc;
+     const media=gallery.querySelectorAll('.gallery-grid-item-wrapper img,.gallery-section img,.gallery img,.sqs-native-video[data-config-video]');
+     const holder=document.createElement('template');
+     for(const node of media)holder.content.append(node.cloneNode(true));
+     if(!media.length)throw Error('No gallery media found');
+     results[i]={id:'project:'+path,title,body:holder.innerHTML,tags:[]};
+    }catch(e){sourceErrors.push(title);console.warn('Atlas project '+path,e)}
+   }
+  }));
+  return results.filter(Boolean);
+ }catch(e){sourceErrors.push('Projects');console.warn('Atlas portfolio',e);return []}
+}
+const [journalPosts,projectPosts]=await Promise.all([readJournal(),readProjects()]);
+const posts=[...journalPosts,...projectPosts];
 const entries=[];const seen=new Set();
 const atmospheres=new Map();
 function journalColor(post){for(const tag of (Array.isArray(post.tags)?post.tags:[])){const m=String(tag).trim().match(/^atmosphere-([0-9a-f]{6})$/i);if(m)return '#'+m[1];}return String(post.title||'').trim().toLowerCase()==='midnight in the valley'?'#151515':'#ffffff';}
@@ -47,7 +93,7 @@ entries.push({id:v.id||key,postId:post.id,title:post.title||'Untitled',kind:'vid
 }catch(err){console.warn('Atlas video metadata',err)}
 }}}
 if(stopped)return;
-if(!entries.length)throw Error('No photographs found in journal post bodies.');
+if(!entries.length)throw Error('No photographs found in Projects or Studio Journal.');
 const scene=new THREE.Scene();scene.background=new THREE.Color('#ffffff');scene.fog=new THREE.FogExp2('#ffffff',.003);
 const camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.1,600);camera.position.set(0,0,12);camera.rotation.order='YXZ';
 const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;root.append(renderer.domElement);
@@ -69,7 +115,7 @@ h.on(Hls.Events.MANIFEST_PARSED,()=>{if(low)h.autoLevelCapping=0;else if(v.contr
 h.attachMedia(v);h.loadSource(url);
 }catch(e){if(videoTokens.get(v)===token)onError(e.message)}
 }
-const update=()=>status.textContent='035 · '+clusters.size+' clusters · '+loaded+' active / '+entries.length+' works'+(failed?' · '+failed+' failed':'')+(videoError?' · '+videoError:'');
+const update=()=>status.textContent='036 · '+clusters.size+' clusters · '+loaded+' active / '+entries.length+' works'+(failed?' · '+failed+' failed':'')+(videoError?' · '+videoError:'')+(sourceErrors.length?' · '+sourceErrors.length+' source errors':'');
 function hash(s){let h=2166136261;for(const c of String(s)){h=Math.imul(h^c.charCodeAt(0),16777619)}return h>>>0}
 for(const e of entries){
 if(!clusters.has(e.postId))clusters.set(e.postId,[]);
