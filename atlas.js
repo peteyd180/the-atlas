@@ -77,7 +77,7 @@ clusters.get(e.postId).push(e);
 }let ci=0;
 const columns=Math.ceil(Math.sqrt(clusters.size));
 const groups=[...clusters.values()], rows=Math.ceil(groups.length/columns);
-const spacing=50, verticalSpacing=42, centerZ=-8;
+const spacing=50, verticalSpacing=28, centerZ=-8;
 const journalLocations=[];
 for(const group of groups){
 const row=Math.floor(ci/columns), col=ci%columns, rowCount=Math.min(columns,groups.length-row*columns);
