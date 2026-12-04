@@ -1,4 +1,4 @@
-// The Atlas — laboratory 029 — Living GIFs
+// The Atlas — laboratory 030 — Spatial Journals
 (async()=>{
 if(location.pathname.replace(/\/$/,'')!='/atlas-lab'||document.querySelector('#atlas-world,input[type=password]'))return;
 const root=document.createElement('div');root.id='atlas-world';
@@ -69,35 +69,35 @@ h.on(Hls.Events.MANIFEST_PARSED,()=>{if(low)h.autoLevelCapping=0;else if(v.contr
 h.attachMedia(v);h.loadSource(url);
 }catch(e){if(videoTokens.get(v)===token)onError(e.message)}
 }
-const update=()=>status.textContent='029 · '+clusters.size+' clusters · '+loaded+' active / '+entries.length+' works'+(failed?' · '+failed+' failed':'')+(videoError?' · '+videoError:'');
+const update=()=>status.textContent='030 · '+clusters.size+' clusters · '+loaded+' active / '+entries.length+' works'+(failed?' · '+failed+' failed':'')+(videoError?' · '+videoError:'');
 function hash(s){let h=2166136261;for(const c of String(s)){h=Math.imul(h^c.charCodeAt(0),16777619)}return h>>>0}
 for(const e of entries){
 if(!clusters.has(e.postId))clusters.set(e.postId,[]);
 clusters.get(e.postId).push(e);
 }let ci=0;
-const columns=Math.min(2,clusters.size);
-const groups=[...clusters.values()];
-const spacing=76;
-const rowDepths=[];
-let rowZ=clusters.size>1?-72:-8;
-for(let j=0;j<groups.length;j+=columns){
- rowDepths.push(rowZ);
- rowZ-=Math.max(...groups.slice(j,j+columns).map(g=>(g.length-1)*5.5))+65;
-}
+const columns=Math.ceil(Math.sqrt(clusters.size));
+const groups=[...clusters.values()], rows=Math.ceil(groups.length/columns);
+const spacing=76, verticalSpacing=62, centerZ=-8;
+const journalLocations=[];
 for(const group of groups){
-const centerZ=rowDepths[Math.floor(ci/columns)];
-const centerX=columns===1?0:((ci%columns)-.5)*spacing;
+const row=Math.floor(ci/columns), col=ci%columns, rowCount=Math.min(columns,groups.length-row*columns);
+const centerX=(col-(rowCount-1)/2)*spacing;
+const centerY=((rows-1)/2-row)*verticalSpacing;
+journalLocations.push({x:centerX,y:centerY,back:centerZ-(group.length-1)*5.5-8});
 
 
 group.forEach((e,i)=>{
 const a=i*2.39996;const rad=Math.min(12,3.5+Math.sqrt(i)*3.0);const width=3.7+(hash(e.id)%260)/100;
 const mesh=new THREE.Mesh(new THREE.PlaneGeometry(width,width/e.ratio),new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.DoubleSide}));
-mesh.position.set(centerX+Math.cos(a)*rad,Math.sin(a)*rad*.53,centerZ-i*5.5);
+mesh.position.set(centerX+Math.cos(a)*rad,centerY+Math.sin(a)*rad*.53,centerZ-i*5.5);
 mesh.rotation.set(0,0,0);mesh.userData=e;mesh.visible=false;scene.add(mesh);objects.push(mesh);
 mesh.userData={...e,baseWidth:width,quality:0,wanted:0,loading:false,generation:0,retryAt:0};
 });
 ci++;
 }
+const first=journalLocations[0];
+const narrow=innerWidth/innerHeight<1.2;
+camera.position.set(groups.length===2&&!narrow?0:first.x,first.y,groups.length===2&&!narrow?42:22);
 update();
 let mode='wander';
 if(matchMedia('(pointer: coarse)').matches)root.querySelector('[data-hint]').textContent='DRAG TO EXPLORE · PINCH TO FLY';
@@ -186,7 +186,11 @@ const stop=()=>{resumeAt=Infinity;driftVelocity=0;auto=false};
 const resume=()=>{if(mode==='wander'&&detail.style.display!=='flex'&&!drag&&!keys.size){resumeAt=performance.now()+250;}};
 let slideX=0,slideY=0;
 const flightSpeed=.0096;
-const originalPositions=objects.map(o=>o.position.clone());
+let flightDirection=1;
+const worldFront=groups.length===1?34:52;
+const worldBack=Math.min(...journalLocations.map(g=>g.back));
+const minX=Math.min(...journalLocations.map(g=>g.x))-20,maxX=Math.max(...journalLocations.map(g=>g.x))+20;
+const minY=Math.min(...journalLocations.map(g=>g.y))-16,maxY=Math.max(...journalLocations.map(g=>g.y))+16;
 const atmosphereGroups=[...clusters.keys()].map(id=>({color:new THREE.Color(atmospheres.get(id)||'#ffffff'),meshes:objects.filter(o=>o.userData.postId===id)}));
 const white=new THREE.Color('#ffffff'), targetColor=new THREE.Color(), blendColor=new THREE.Color();
 function updateAtmosphere(step){
@@ -196,19 +200,14 @@ function updateAtmosphere(step){
  scene.background.lerp(targetColor,1-Math.pow(.85,step));scene.fog.color.copy(scene.background);
  const c=scene.background;root.style.color=(.2126*c.r+.7152*c.g+.0722*c.b)<.22?'#eeeeee':'#38362f';
 }
-const loopOffset=new THREE.Vector3(), loopForward=new THREE.Vector3();
-function recycleField(){
- camera.getWorldDirection(loopForward);
- // Wait until every photograph has passed behind the viewer, including a small clearance.
- const passed=objects.every(o=>loopOffset.copy(o.position).sub(camera.position).dot(loopForward)<-8);
- const beyond=auto&&objects.every(o=>o.position.distanceTo(camera.position)>camera.far+20);
- if(!passed&&!beyond)return;
- // Reuse the existing textures and preserve the original composition in the current direction of flight.
- for(let i=0;i<objects.length;i++){
-   loopOffset.copy(originalPositions[i]);loopOffset.z-=30;
-   loopOffset.applyQuaternion(camera.quaternion);
-   objects[i].position.copy(camera.position).add(loopOffset);
- }
+function boundFlight(){
+ const p=camera.position, clamp=THREE.MathUtils.clamp;
+ p.x=clamp(p.x,minX,maxX);p.y=clamp(p.y,minY,maxY);
+ let nearest=null,dist=Infinity;
+ for(const g of journalLocations){const d=Math.hypot(p.x-g.x,p.y-g.y);if(d<dist){nearest=g;dist=d;}}
+ const back=nearest&&dist<28?nearest.back:worldBack;
+ if(p.z<=back){p.z=back;flightDirection=-1;if(velocity>0)velocity=0;if(driftVelocity>0)driftVelocity=0;}
+ else if(p.z>=worldFront){p.z=worldFront;flightDirection=1;if(velocity<0)velocity=0;if(driftVelocity<0)driftVelocity=0;}
 }
 const touches=new Map();
 let pinchDistance=0,multiGesture=false;
@@ -227,7 +226,7 @@ canvas.addEventListener('pointermove',e=>{
  touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
  if(touches.size>=2){
   const next=span();
-  if(pinchDistance>8&&next>8){camera.getWorldDirection(forward);camera.position.addScaledVector(forward,THREE.MathUtils.clamp(Math.log(next/pinchDistance)*24,-5,5));}
+  if(pinchDistance>8&&next>8){camera.getWorldDirection(forward);camera.position.z-=THREE.MathUtils.clamp(Math.log(next/pinchDistance)*24,-5,5);boundFlight();}
   pinchDistance=next;return;
  }
  const dx=e.clientX-lastX,dy=e.clientY-lastY;distance+=Math.abs(dx)+Math.abs(dy);
@@ -266,7 +265,7 @@ window.addEventListener('focus',resume);window.addEventListener('keydown',kd);wi
 cleanup=()=>{thumbObserver.disconnect();for(const v of gallery.querySelectorAll('video'))releaseVideo(v);window.removeEventListener('focus',resume);window.removeEventListener('keydown',kd);window.removeEventListener('keyup',ku);window.removeEventListener('blur',blur);window.removeEventListener('resize',resize);for(const m of objects){const v=m.userData.videoElement;if(v){releaseVideo(v)}m.geometry.dispose();m.material.map?.dispose();m.material.dispose()}renderer.dispose()};
 function animate(){if(stopped)return;requestAnimationFrame(animate);const step=Math.min(clock.getDelta(),.05)*60;for(const m of objects){const v=m.userData.videoElement;if(!v)continue;const play=mode==='wander'&&detail.style.display!=='flex'&&!document.hidden&&m.position.distanceTo(camera.position)<100&&!matchMedia('(prefers-reduced-motion: reduce)').matches;if(play&&v.paused&&!v.error&&v.readyState>=2){if(!v.attempting){v.attempting=true;v.play().catch(()=>{}).finally(()=>{v.attempting=false})}}else if(!play&&!v.paused)v.pause()}
 if(mode!=='wander'){planMedia();return;}const smoothing=1-Math.pow(.935,step);camera.rotation.y+=(yaw-camera.rotation.y)*smoothing;camera.rotation.x+=(pitch-camera.rotation.x)*smoothing;
-if(detail.style.display!=='flex'){if(keys.has('w')||keys.has('arrowup'))velocity+=.012*step;if(keys.has('s')||keys.has('arrowdown'))velocity-=.012*step;if(keys.has('a')||keys.has('arrowleft'))yaw+=.012*step;if(keys.has('d')||keys.has('arrowright'))yaw-=.012*step;velocity=THREE.MathUtils.clamp(velocity,-.4,.4);camera.getWorldDirection(forward);if(!drag&&!keys.size&&performance.now()>=resumeAt){resumeAt=Infinity;auto=!matchMedia('(prefers-reduced-motion: reduce)').matches;}driftVelocity=auto?driftVelocity+(flightSpeed-driftVelocity)*(1-Math.pow(.975,step)):0;camera.position.addScaledVector(forward,(velocity+driftVelocity)*step);right.set(1,0,0).applyQuaternion(camera.quaternion);up.set(0,1,0).applyQuaternion(camera.quaternion);const glide=1-Math.pow(.84,step);camera.position.addScaledVector(right,slideX*glide);camera.position.addScaledVector(up,slideY*glide);slideX*=1-glide;slideY*=1-glide;velocity*=Math.pow(.94,step);recycleField()}
+if(detail.style.display!=='flex'){if(keys.has('w')||keys.has('arrowup'))velocity+=.012*step;if(keys.has('s')||keys.has('arrowdown'))velocity-=.012*step;if(keys.has('a')||keys.has('arrowleft'))slideX-=.06*step;if(keys.has('d')||keys.has('arrowright'))slideX+=.06*step;velocity=THREE.MathUtils.clamp(velocity,-.4,.4);camera.getWorldDirection(forward);if(!drag&&!keys.size&&performance.now()>=resumeAt){resumeAt=Infinity;auto=!matchMedia('(prefers-reduced-motion: reduce)').matches;}driftVelocity=auto?driftVelocity+(flightSpeed*flightDirection-driftVelocity)*(1-Math.pow(.975,step)):0;camera.position.z-=(velocity+driftVelocity)*step;right.set(1,0,0).applyQuaternion(camera.quaternion);up.set(0,1,0).applyQuaternion(camera.quaternion);const glide=1-Math.pow(.84,step);camera.position.addScaledVector(right,slideX*glide);camera.position.addScaledVector(up,slideY*glide);slideX*=1-glide;slideY*=1-glide;velocity*=Math.pow(.94,step);boundFlight()}
 planMedia();
 for(const m of objects){m.quaternion.copy(camera.quaternion);if(m.visible&&m.userData.gifAnimation&&detail.style.display!=='flex'&&!document.hidden&&!matchMedia('(prefers-reduced-motion: reduce)').matches)m.userData.gifAnimation.tick(performance.now())}
 updateAtmosphere(step);renderer.render(scene,camera)}
