@@ -143,7 +143,16 @@ ci++;
 }
 const first=journalLocations[0];
 const narrow=innerWidth/innerHeight<1.2;
-camera.position.set(groups.length===2&&!narrow?0:first.x,first.y,groups.length===2&&!narrow?42:22);
+// Open between neighboring clusters, with a wider view of the archive.
+if(groups.length>=3){
+ const across=journalLocations[1];
+ const below=journalLocations[columns];
+ const startX=narrow?first.x:first.x+(across.x-first.x)*.76;
+ const startY=below?(first.y+below.y)/2:first.y;
+ camera.position.set(startX,startY,52);
+}else{
+ camera.position.set(groups.length===2&&!narrow?0:first.x,first.y,groups.length===2&&!narrow?42:22);
+}
 update();
 let mode='wander';
 const mobile=matchMedia('(max-width: 768px), (pointer: coarse)').matches;
