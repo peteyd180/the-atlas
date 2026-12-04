@@ -1,4 +1,4 @@
-// The Atlas — laboratory 037 — Pure Wander
+// The Atlas — laboratory 038 — Pure Wander
 (async()=>{
 if(location.pathname.replace(/\/$/,'')!='/atlas-lab'||document.querySelector('#atlas-world,input[type=password]'))return;
 const root=document.createElement('div');root.id='atlas-world';
@@ -115,7 +115,7 @@ h.on(Hls.Events.MANIFEST_PARSED,()=>{if(low)h.autoLevelCapping=0;else if(v.contr
 h.attachMedia(v);h.loadSource(url);
 }catch(e){if(videoTokens.get(v)===token)onError(e.message)}
 }
-const update=()=>status.textContent='037 · '+clusters.size+' clusters · '+loaded+' active / '+entries.length+' works'+(failed?' · '+failed+' failed':'')+(videoError?' · '+videoError:'')+(sourceErrors.length?' · '+sourceErrors.length+' source errors':'');
+const update=()=>status.textContent='038 · '+clusters.size+' clusters · '+loaded+' active / '+entries.length+' works'+(failed?' · '+failed+' failed':'')+(videoError?' · '+videoError:'')+(sourceErrors.length?' · '+sourceErrors.length+' source errors':'');
 function hash(s){let h=2166136261;for(const c of String(s)){h=Math.imul(h^c.charCodeAt(0),16777619)}return h>>>0}
 for(const e of entries){
 if(!clusters.has(e.postId))clusters.set(e.postId,[]);
@@ -290,7 +290,8 @@ canvas.addEventListener('pointermove',e=>{
   pinchDistance=next;return;
  }
  const dx=e.clientX-lastX,dy=e.clientY-lastY;distance+=Math.abs(dx)+Math.abs(dy);
- slideX-=dx*.018;slideY+=dy*.018;lastX=e.clientX;lastY=e.clientY;
+ const swipeGain=e.pointerType==='touch'?.045:.018;
+ slideX-=dx*swipeGain;slideY+=dy*swipeGain;lastX=e.clientX;lastY=e.clientY;
 });
 function endPointer(e,cancelled){
  if(!touches.has(e.pointerId))return;
