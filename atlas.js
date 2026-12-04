@@ -62,7 +62,7 @@ const [journalPosts,projectPosts]=await Promise.all([readJournal(),readProjects(
 const posts=[...journalPosts,...projectPosts];
 const entries=[];const seen=new Set();
 const atmospheres=new Map();
-function journalColor(post){for(const tag of (Array.isArray(post.tags)?post.tags:[])){const m=String(tag).trim().match(/^atmosphere-([0-9a-f]{6})$/i);if(m)return '#'+m[1];}return String(post.title||'').trim().toLowerCase()==='midnight in the valley'?'#151515':'#ffffff';}
+function journalColor(post){for(const tag of (Array.isArray(post.tags)?post.tags:[])){const m=String(tag).trim().match(/^atmosphere-([0-9a-f]{6})$/i);if(m)return '#'+m[1];}return ['midnight in the valley','bandon','between the pines','ancient junipers'].includes(String(post.title||'').trim().toLowerCase())?'#151515':'#ffffff';}
 for(const post of posts){
 atmospheres.set(post.id,journalColor(post));
 const template=document.createElement('template');template.innerHTML=post.body||'';
