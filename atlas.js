@@ -1,4 +1,4 @@
-// The Atlas — laboratory 040 — Pure Wander
+// The Atlas — laboratory 041 — Pure Wander
 (async()=>{
 if(location.pathname.replace(/\/$/,'')!='/atlas-lab'||document.querySelector('#atlas-world,input[type=password]'))return;
 const root=document.createElement('div');root.id='atlas-world';
@@ -115,7 +115,7 @@ h.on(Hls.Events.MANIFEST_PARSED,()=>{if(low)h.autoLevelCapping=0;else if(v.contr
 h.attachMedia(v);h.loadSource(url);
 }catch(e){if(videoTokens.get(v)===token)onError(e.message)}
 }
-const update=()=>status.textContent='040 · '+clusters.size+' clusters · '+loaded+' active / '+entries.length+' works'+(failed?' · '+failed+' failed':'')+(videoError?' · '+videoError:'')+(sourceErrors.length?' · '+sourceErrors.length+' source errors':'');
+const update=()=>status.textContent='041 · '+clusters.size+' clusters · '+loaded+' active / '+entries.length+' works'+(failed?' · '+failed+' failed':'')+(videoError?' · '+videoError:'')+(sourceErrors.length?' · '+sourceErrors.length+' source errors':'');
 function hash(s){let h=2166136261;for(const c of String(s)){h=Math.imul(h^c.charCodeAt(0),16777619)}return h>>>0}
 for(const e of entries){
 if(!clusters.has(e.postId))clusters.set(e.postId,[]);
@@ -249,8 +249,38 @@ const flightSpeed=.00768;
 let flightDirection=1;
 const worldFront=groups.length===1?34:52;
 const worldBack=Math.min(...journalLocations.map(g=>g.back));
-const minX=Math.min(...journalLocations.map(g=>g.x))-32,maxX=Math.max(...journalLocations.map(g=>g.x))+32;
-const minY=Math.min(...journalLocations.map(g=>g.y))-22,maxY=Math.max(...journalLocations.map(g=>g.y))+22;
+// A periodic XY world: translate rigid planes, never deform the artwork.
+const minX=Math.min(...journalLocations.map(g=>g.x))-spacing/2,maxX=Math.max(...journalLocations.map(g=>g.x))+spacing/2;
+const minY=Math.min(...journalLocations.map(g=>g.y))-verticalSpacing/2,maxY=Math.max(...journalLocations.map(g=>g.y))+verticalSpacing/2;
+const periodX=maxX-minX,periodY=maxY-minY;
+const wrap=(v,min,period)=>min+((v-min)%period+period)%period;
+const relative=(v,period)=>v-Math.round(v/period)*period;
+const tiles=[];
+const pickable=[...objects];
+for(const m of objects){
+ const base=m.position.clone(),copies=[];
+ for(let y=-1;y<=1;y++)for(let x=-1;x<=1;x++){
+  if(!x&&!y)continue;
+  const copy=new THREE.Mesh(m.geometry,m.material);
+  copy.visible=false;copy.userData=m.userData;scene.add(copy);pickable.push(copy);
+  copies.push({mesh:copy,x,y});
+ }
+ tiles.push({m,base,copies});
+}
+function positionTiles(){
+ const p=camera.position;
+ for(const {m,base,copies} of tiles){
+  m.position.x=p.x+relative(base.x-p.x,periodX);
+  m.position.y=p.y+relative(base.y-p.y,periodY);
+  for(const {mesh,x,y} of copies)mesh.position.set(m.position.x+x*periodX,m.position.y+y*periodY,m.position.z);
+ }
+}
+function syncTiles(){
+ for(const {m,copies} of tiles)for(const {mesh} of copies){
+  mesh.visible=m.visible;mesh.geometry=m.geometry;mesh.quaternion.copy(m.quaternion);
+ }
+}
+positionTiles();
 const atmosphereGroups=[...clusters.keys()].map(id=>({color:new THREE.Color(atmospheres.get(id)||'#ffffff'),meshes:objects.filter(o=>o.userData.postId===id)}));
 const white=new THREE.Color('#ffffff'), targetColor=new THREE.Color(), blendColor=new THREE.Color();
 function updateAtmosphere(step){
@@ -261,10 +291,11 @@ function updateAtmosphere(step){
  const c=scene.background;root.style.color=(.2126*c.r+.7152*c.g+.0722*c.b)<.22?'#eeeeee':'#38362f';
 }
 function boundFlight(){
- const p=camera.position, clamp=THREE.MathUtils.clamp;
- p.x=clamp(p.x,minX,maxX);p.y=clamp(p.y,minY,maxY);
+ const p=camera.position;
+ p.x=wrap(p.x,minX,periodX);p.y=wrap(p.y,minY,periodY);
+ positionTiles();
  let nearest=null,dist=Infinity;
- for(const g of journalLocations){const d=Math.hypot(p.x-g.x,p.y-g.y);if(d<dist){nearest=g;dist=d;}}
+ for(const g of journalLocations){const d=Math.hypot(relative(p.x-g.x,periodX),relative(p.y-g.y,periodY));if(d<dist){nearest=g;dist=d;}}
  // Reverse automatic flight while several nearby works are still in front of the camera.
  if(auto&&flightDirection===1&&nearest){
   const halfY=Math.tan(THREE.MathUtils.degToRad(camera.fov/2)),halfX=halfY*camera.aspect;
@@ -309,7 +340,7 @@ function endPointer(e,cancelled){
  drag=false;resume();
  const wasMulti=multiGesture;multiGesture=false;pinchDistance=0;
  if(cancelled||wasMulti||distance>8||performance.now()-downTime>500)return;
- const r=canvas.getBoundingClientRect();pointer.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(pointer,camera);const hit=ray.intersectObjects(objects.filter(o=>o.visible))[0];if(hit)openPhoto(hit.object.userData);
+ const r=canvas.getBoundingClientRect();pointer.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(pointer,camera);const hit=ray.intersectObjects(pickable.filter(o=>o.visible))[0];if(hit)openPhoto(hit.object.userData);
 }
 canvas.addEventListener('pointerup',e=>endPointer(e,false));
 canvas.addEventListener('pointercancel',e=>endPointer(e,true));
@@ -372,7 +403,7 @@ if(mode!=='wander'){planMedia();return;}const smoothing=1-Math.pow(.935,step);ca
 if(detail.style.display!=='flex'){if(keys.has('w')||keys.has('arrowup'))velocity+=.012*step;if(keys.has('s')||keys.has('arrowdown'))velocity-=.012*step;if(keys.has('a')||keys.has('arrowleft'))slideX-=.06*step;if(keys.has('d')||keys.has('arrowright'))slideX+=.06*step;velocity=THREE.MathUtils.clamp(velocity,-.4,.4);camera.getWorldDirection(forward);if(!drag&&!keys.size&&performance.now()>=resumeAt){resumeAt=Infinity;auto=!matchMedia('(prefers-reduced-motion: reduce)').matches;}driftVelocity=auto?driftVelocity+(flightSpeed*flightDirection-driftVelocity)*(1-Math.pow(.975,step)):0;camera.position.z-=(velocity+driftVelocity)*step;right.set(1,0,0).applyQuaternion(camera.quaternion);up.set(0,1,0).applyQuaternion(camera.quaternion);const glide=1-Math.pow(.84,step);camera.position.addScaledVector(right,slideX*glide);camera.position.addScaledVector(up,slideY*glide);slideX*=1-glide;slideY*=1-glide;velocity*=Math.pow(.94,step);boundFlight()}
 planMedia();
 for(const m of objects){m.quaternion.copy(camera.quaternion);if(m.visible&&m.userData.gifAnimation&&detail.style.display!=='flex'&&!document.hidden&&!matchMedia('(prefers-reduced-motion: reduce)').matches)m.userData.gifAnimation.tick(performance.now())}
-updateAtmosphere(step);renderer.render(scene,camera)}
+syncTiles();updateAtmosphere(step);renderer.render(scene,camera)}
 animate();
 }catch(e){console.error('Atlas',e);status.textContent='Atlas: '+e.message}
 })();
