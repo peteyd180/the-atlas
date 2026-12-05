@@ -1,4 +1,4 @@
-// The Atlas — laboratory 041 — Pure Wander
+// The Atlas — laboratory 042 — Pure Wander
 (async()=>{
 if(location.pathname.replace(/\/$/,'')!='/atlas-lab'||document.querySelector('#atlas-world,input[type=password]'))return;
 const root=document.createElement('div');root.id='atlas-world';
@@ -115,7 +115,7 @@ h.on(Hls.Events.MANIFEST_PARSED,()=>{if(low)h.autoLevelCapping=0;else if(v.contr
 h.attachMedia(v);h.loadSource(url);
 }catch(e){if(videoTokens.get(v)===token)onError(e.message)}
 }
-const update=()=>status.textContent='041 · '+clusters.size+' clusters · '+loaded+' active / '+entries.length+' works'+(failed?' · '+failed+' failed':'')+(videoError?' · '+videoError:'')+(sourceErrors.length?' · '+sourceErrors.length+' source errors':'');
+const update=()=>status.textContent='042 · '+clusters.size+' clusters · '+loaded+' active / '+entries.length+' works'+(failed?' · '+failed+' failed':'')+(videoError?' · '+videoError:'')+(sourceErrors.length?' · '+sourceErrors.length+' source errors':'');
 function hash(s){let h=2166136261;for(const c of String(s)){h=Math.imul(h^c.charCodeAt(0),16777619)}return h>>>0}
 for(const e of entries){
 if(!clusters.has(e.postId))clusters.set(e.postId,[]);
@@ -247,7 +247,7 @@ const resume=()=>{if(mode==='wander'&&detail.style.display!=='flex'&&!drag&&!key
 let slideX=0,slideY=0;
 const flightSpeed=.00768;
 let flightDirection=1;
-const worldFront=groups.length===1?34:52;
+const worldFront=mobile?(groups.length===1?64:100):(groups.length===1?34:52);
 const worldBack=Math.min(...journalLocations.map(g=>g.back));
 // A periodic XY world: translate rigid planes, never deform the artwork.
 const minX=Math.min(...journalLocations.map(g=>g.x))-spacing/2,maxX=Math.max(...journalLocations.map(g=>g.x))+spacing/2;
