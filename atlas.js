@@ -1,4 +1,4 @@
-// The Atlas — laboratory 039 — Pure Wander
+// The Atlas — laboratory 040 — Pure Wander
 (async()=>{
 if(location.pathname.replace(/\/$/,'')!='/atlas-lab'||document.querySelector('#atlas-world,input[type=password]'))return;
 const root=document.createElement('div');root.id='atlas-world';
@@ -115,7 +115,7 @@ h.on(Hls.Events.MANIFEST_PARSED,()=>{if(low)h.autoLevelCapping=0;else if(v.contr
 h.attachMedia(v);h.loadSource(url);
 }catch(e){if(videoTokens.get(v)===token)onError(e.message)}
 }
-const update=()=>status.textContent='039 · '+clusters.size+' clusters · '+loaded+' active / '+entries.length+' works'+(failed?' · '+failed+' failed':'')+(videoError?' · '+videoError:'')+(sourceErrors.length?' · '+sourceErrors.length+' source errors':'');
+const update=()=>status.textContent='040 · '+clusters.size+' clusters · '+loaded+' active / '+entries.length+' works'+(failed?' · '+failed+' failed':'')+(videoError?' · '+videoError:'')+(sourceErrors.length?' · '+sourceErrors.length+' source errors':'');
 function hash(s){let h=2166136261;for(const c of String(s)){h=Math.imul(h^c.charCodeAt(0),16777619)}return h>>>0}
 for(const e of entries){
 if(!clusters.has(e.postId))clusters.set(e.postId,[]);
@@ -129,7 +129,7 @@ for(const group of groups){
 const row=Math.floor(ci/columns), col=ci%columns, rowCount=Math.min(columns,groups.length-row*columns);
 const centerX=(col-(rowCount-1)/2)*spacing+Math.sin(ci*2.17)*4;
 const centerY=((rows-1)/2-row)*verticalSpacing+Math.sin(ci*1.73)*3.5;
-journalLocations.push({x:centerX,y:centerY,back:centerZ-(group.length-1)*5.5-8});
+journalLocations.push({x:centerX,y:centerY,postId:group[0].postId,back:centerZ-(group.length-1)*5.5-8});
 
 
 group.forEach((e,i)=>{
@@ -245,7 +245,7 @@ let resumeAt=Infinity, driftVelocity=0;
 const stop=()=>{resumeAt=Infinity;driftVelocity=0;auto=false};
 const resume=()=>{if(mode==='wander'&&detail.style.display!=='flex'&&!drag&&!keys.size){resumeAt=performance.now()+250;}};
 let slideX=0,slideY=0;
-const flightSpeed=.0096;
+const flightSpeed=.00768;
 let flightDirection=1;
 const worldFront=groups.length===1?34:52;
 const worldBack=Math.min(...journalLocations.map(g=>g.back));
@@ -265,6 +265,15 @@ function boundFlight(){
  p.x=clamp(p.x,minX,maxX);p.y=clamp(p.y,minY,maxY);
  let nearest=null,dist=Infinity;
  for(const g of journalLocations){const d=Math.hypot(p.x-g.x,p.y-g.y);if(d<dist){nearest=g;dist=d;}}
+ // Reverse automatic flight while several nearby works are still in front of the camera.
+ if(auto&&flightDirection===1&&nearest){
+  const halfY=Math.tan(THREE.MathUtils.degToRad(camera.fov/2)),halfX=halfY*camera.aspect;
+  const depths=objects.filter(m=>m.userData.postId===nearest.postId).map(m=>
+   m.position.z+Math.max(12,Math.abs(m.position.x-p.x)/halfX,Math.abs(m.position.y-p.y)/halfY)*1.12
+  ).sort((a,b)=>a-b);
+  const turn=Math.min(worldFront-4,depths[Math.min(3,depths.length-1)]??nearest.back);
+  if(p.z<=turn){flightDirection=-1;driftVelocity=0;}
+ }
  const back=nearest&&dist<28?nearest.back:worldBack;
  if(p.z<=back){p.z=back;flightDirection=-1;if(velocity>0)velocity=0;if(driftVelocity>0)driftVelocity=0;}
  else if(p.z>=worldFront){p.z=worldFront;flightDirection=1;if(velocity<0)velocity=0;if(driftVelocity<0)driftVelocity=0;}
